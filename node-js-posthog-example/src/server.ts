@@ -22,91 +22,91 @@ app.get('/health', (req: Request, res: Response) => {
 	res.json({ status: 'ok', message: 'Server is running' });
 });
 
-// Sign in event endpoint
-app.post('/events/sign-in', (req: Request, res: Response) => {
+// User signed up event endpoint
+app.post('/events/user-signed-up', (req: Request, res: Response) => {
 	try {
-		const { user_id, email } = req.body;
-		eventTracker.sign_in({ user_id, email });
-		res.json({ success: true, message: 'Sign in event tracked' });
+		const { user_id, email, first_name, last_name } = req.body;
+		eventTracker.user_signed_up({ user_id, email, first_name, last_name });
+		res.json({ success: true, message: 'User signed up event tracked' });
 	} catch (error) {
 		res.status(400).json({ 
 			success: false, 
-			message: 'Failed to track sign in event', 
+			message: 'Failed to track user signed up event', 
 			error: error instanceof Error ? error.message : 'Unknown error' 
 		});
 	}
 });
 
-// Sign up event endpoint
-app.post('/events/sign-up', (req: Request, res: Response) => {
+// User added custom domain event endpoint
+app.post('/events/user-added-custom-domain', (req: Request, res: Response) => {
 	try {
-		const { user_id, email } = req.body;
-		eventTracker.sign_up({ user_id, email });
-		res.json({ success: true, message: 'Sign up event tracked' });
+		const { user_id, domain } = req.body;
+		eventTracker.user_added_custom_domain({ user_id, domain });
+		res.json({ success: true, message: 'User added custom domain event tracked' });
 	} catch (error) {
 		res.status(400).json({ 
 			success: false, 
-			message: 'Failed to track sign up event', 
+			message: 'Failed to track user added custom domain event', 
 			error: error instanceof Error ? error.message : 'Unknown error' 
 		});
 	}
 });
 
-// Sign out event endpoint
-app.post('/events/sign-out', (req: Request, res: Response) => {
+// User created link event endpoint
+app.post('/events/user-created-link', (req: Request, res: Response) => {
 	try {
-		const { user_id } = req.body;
-		eventTracker.sign_out({ user_id });
-		res.json({ success: true, message: 'Sign out event tracked' });
+		const { user_id, short_link, destination, content, actions } = req.body;
+		eventTracker.user_created_link({ user_id, short_link, destination, content, actions });
+		res.json({ success: true, message: 'User created link event tracked' });
 	} catch (error) {
 		res.status(400).json({ 
 			success: false, 
-			message: 'Failed to track sign out event', 
+			message: 'Failed to track user created link event', 
 			error: error instanceof Error ? error.message : 'Unknown error' 
 		});
 	}
 });
 
-// Update user profile event endpoint
-app.post('/events/update-profile', (req: Request, res: Response) => {
+// User new lead event endpoint (optional)
+app.post('/events/user-new-lead', (req: Request, res: Response) => {
 	try {
-		const { user_id, first_name, last_name, job_title } = req.body;
-		eventTracker.update_user_profile({ user_id, first_name, last_name, job_title });
-		res.json({ success: true, message: 'Update profile event tracked' });
+		const { user_id, email, phone, id } = req.body;
+		eventTracker.user_new_lead({ user_id, email, phone, id });
+		res.json({ success: true, message: 'User new lead event tracked' });
 	} catch (error) {
 		res.status(400).json({ 
 			success: false, 
-			message: 'Failed to track update profile event', 
+			message: 'Failed to track user new lead event', 
 			error: error instanceof Error ? error.message : 'Unknown error' 
 		});
 	}
 });
 
-// Complete onboarding step event endpoint
-app.post('/events/complete-onboarding-step', (req: Request, res: Response) => {
+// User new transaction event endpoint (optional)
+app.post('/events/user-new-transaction', (req: Request, res: Response) => {
 	try {
-		const { user_id, step_name, step_number } = req.body;
-		eventTracker.complete_onboarding_step(step_name, { user_id, step_name, step_number });
-		res.json({ success: true, message: 'Complete onboarding step event tracked' });
+		const { user_id, lead, date, amount, content, payment_type } = req.body;
+		eventTracker.user_new_transaction({ user_id, lead, date, amount, content, payment_type });
+		res.json({ success: true, message: 'User new transaction event tracked' });
 	} catch (error) {
 		res.status(400).json({ 
 			success: false, 
-			message: 'Failed to track complete onboarding step event', 
+			message: 'Failed to track user new transaction event', 
 			error: error instanceof Error ? error.message : 'Unknown error' 
 		});
 	}
 });
 
-// Submit tell us about yourself event endpoint
-app.post('/events/submit-tell-us-about-yourself', (req: Request, res: Response) => {
+// Integration connected event endpoint
+app.post('/events/integration-connected', (req: Request, res: Response) => {
 	try {
-		const { user_id, usage_type, referral_source } = req.body;
-		eventTracker.submit_tell_us_about_yourself({ user_id, usage_type, referral_source });
-		res.json({ success: true, message: 'Submit tell us about yourself event tracked' });
+		const { user_id, integration_name } = req.body;
+		eventTracker.integration_connected({ user_id, integration_name });
+		res.json({ success: true, message: 'Integration connected event tracked' });
 	} catch (error) {
 		res.status(400).json({ 
 			success: false, 
-			message: 'Failed to track submit tell us about yourself event', 
+			message: 'Failed to track integration connected event', 
 			error: error instanceof Error ? error.message : 'Unknown error' 
 		});
 	}

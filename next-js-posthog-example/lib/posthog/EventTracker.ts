@@ -2,18 +2,8 @@ import { z } from 'zod';
 import posthog from 'posthog-js'
 
 import {
-	CompleteOnboardingStepEvent,
-	SignInEvent,
-	SignOutEvent,
-	SignUpEvent,
-	SubmitTellUsAboutYourselfEvent,
-	UpdateUserProfileEvent,
-	completeOnboardingStepEventSchema,
-	signInEventSchema,
-	signOutEventSchema,
-	signUpEventSchema,
-	submitTellUsAboutYourselfEventSchema,
-	updateUserProfileEventSchema,
+	UserSignedInEvent,
+	userSignedInEventSchema,
 } from './schemas';
 
 /**
@@ -26,8 +16,8 @@ import {
  * @example
  * const tracker = new EventTracker();
  * 
- * // Track a sign up event
- * tracker.sign_up({ user_id: '123', email: 'user@example.com' });
+ * // Track a sign in event
+ * tracker.user_signed_in({ user_id: '123', email: 'user@example.com' });
  */
 export class EventTracker {
 
@@ -45,35 +35,18 @@ export class EventTracker {
 		posthog.identify(user_id, data);
 	}
 
-	sign_in(data: SignInEvent) {
-		this.trackEvent('user_signed_in', signInEventSchema, data);
+	/**
+	 * Tracks a user sign-in event and identifies the user.
+	 * 
+	 * This method captures a 'user_signed_in' event and updates the user's identity 
+	 * with their user_id and email in both PostHog and Flywheel.
+	 * 
+	 * @param data - Sign-in event data containing user_id and email
+	 */
+	user_signed_in(data: UserSignedInEvent) {
+		this.trackEvent('user_signed_in', userSignedInEventSchema, data);
 		this.identify(data.user_id, { user_id: data.user_id, email: data.email });
 	}
-
-	sign_up(data: SignUpEvent) {
-		this.trackEvent('user_signed_up', signUpEventSchema, data);
-		this.identify(data.user_id, { user_id: data.user_id, email: data.email });
-	}
-
-	sign_out(data: SignOutEvent) {
-		this.trackEvent('user_signed_out', signOutEventSchema, data);
-	}
-
-	update_user_profile(data: UpdateUserProfileEvent) {
-		this.identify(data.user_id, data);
-		this.trackEvent('user_updated_profile', updateUserProfileEventSchema, data);
-	}
-
-	complete_onboarding_step(step_name: string, data: CompleteOnboardingStepEvent) {
-		this.trackEvent(`user_completed_onboarding_step_${step_name}`, completeOnboardingStepEventSchema, data);
-	}
-
-	submit_tell_us_about_yourself(data: SubmitTellUsAboutYourselfEvent) {
-		this.trackEvent('user_submitted_tell_us_about_yourself', submitTellUsAboutYourselfEventSchema, data);
-		this.identify(data.user_id, { usage_type: data.usage_type, referral_source: data.referral_source });
-	}
-
-	
 
 	//To add new events, first add a schema to schemas.ts, then add the event to this file.
 	//the schemas are usefull because flywheel also enforces schemas.

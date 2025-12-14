@@ -45,12 +45,16 @@ import { EventTracker } from '../lib/posthog/EventTracker';
  *   "record": {
  *     "id": "user-uuid",
  *     "email": "user@example.com",
+ *     "first_name": "John",
+ *     "last_name": "Doe",
  *     "created_at": "2024-01-01T00:00:00Z",
  *     ...other user fields
  *   },
  *   "old_record": null
  * }
  * ```
+ * 
+ * **Required fields in record:** id, email, first_name, last_name
  * 
  * ## Testing the Webhook:
  * 
@@ -137,11 +141,24 @@ export const handleSupabaseUserSignup = (eventTracker: EventTracker) => {
 				});
 			}
 
-			const { id: user_id, email } = payload.record;
+			const { id: user_id, email, first_name, last_name } = payload.record;
+
+			// Validate required fields for sign-up event
+			if (!first_name || !last_name) {
+				return res.status(400).json({ 
+					success: false, 
+					message: 'Invalid payload: Missing required fields (first_name, last_name)' 
+				});
+			}
 
 			// Track the sign-up event
 			console.log(`Processing sign-up for user: ${user_id} (${email})`);
-			eventTracker.sign_up({ user_id, email });
+			eventTracker.user_signed_up({ 
+				user_id, 
+				email, 
+				first_name, 
+				last_name 
+			});
 
 			// Return success response
 			res.status(200).json({ 

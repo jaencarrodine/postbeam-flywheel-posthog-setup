@@ -1,45 +1,63 @@
 import { z } from 'zod';
 
-// Define event schemas
-export const signInEventSchema = z.object({
+// Server-side event schemas
+
+export const userSignedUpEventSchema = z.object({
 	user_id: z.string(),
 	email: z.string().email(),
-});
-
-export const signUpEventSchema = z.object({
-	user_id: z.string(),
-	email: z.string().email(),
-});
-
-export const signOutEventSchema = z.object({
-	user_id: z.string(),
-});
-
-export const updateUserProfileEventSchema = z.object({
-	user_id: z.string(),
 	first_name: z.string(),
 	last_name: z.string(),
-	job_title: z.string(),
 });
 
-export const completeOnboardingStepEventSchema = z.object({
+export const userAddedCustomDomainEventSchema = z.object({
 	user_id: z.string(),
-	step_name: z.string(),
-	step_number: z.number(),
+	domain: z.string(),
 });
 
-export const submitTellUsAboutYourselfEventSchema = z.object({
+export const userCreatedLinkEventSchema = z.object({
 	user_id: z.string(),
-	usage_type: z.enum(['business', 'personal']),
-	referral_source: z.string(),
+	short_link: z.string(),
+	destination: z.string(),
+	content: z.string().optional(),
+	actions: z.array(z.string()).optional(),
 });
 
+export const userNewLeadEventSchema = z.object({
+	user_id: z.string(),
+	email: z.string().email(),
+	phone: z.string().optional(),
+	id: z.string(),
+});
 
+export const userNewTransactionEventSchema = z.object({
+	user_id: z.string(),
+	lead: z.string(),
+	date: z.string(),
+	amount: z.number(),
+	content: z.string().optional(),
+	payment_type: z.string().optional(),
+});
 
-export type SignInEvent = z.infer<typeof signInEventSchema>;
-export type SignUpEvent = z.infer<typeof signUpEventSchema>;
-export type SignOutEvent = z.infer<typeof signOutEventSchema>;
+export const integrationConnectedEventSchema = z.object({
+	user_id: z.string(),
+	integration_name: z.enum([
+		'framer',
+		'typeform',
+		'convertkit',
+		'calendly',
+		'iclosed',
+		'stripe',
+		'fanbasis',
+		'whop',
+		'teachable',
+		'cloudflare',
+	]),
+});
 
-export type UpdateUserProfileEvent = z.infer<typeof updateUserProfileEventSchema>;
-export type CompleteOnboardingStepEvent = z.infer<typeof completeOnboardingStepEventSchema>;
-export type SubmitTellUsAboutYourselfEvent = z.infer<typeof submitTellUsAboutYourselfEventSchema>;
+// Type exports
+export type UserSignedUpEvent = z.infer<typeof userSignedUpEventSchema>;
+export type UserAddedCustomDomainEvent = z.infer<typeof userAddedCustomDomainEventSchema>;
+export type UserCreatedLinkEvent = z.infer<typeof userCreatedLinkEventSchema>;
+export type UserNewLeadEvent = z.infer<typeof userNewLeadEventSchema>;
+export type UserNewTransactionEvent = z.infer<typeof userNewTransactionEventSchema>;
+export type IntegrationConnectedEvent = z.infer<typeof integrationConnectedEventSchema>;
