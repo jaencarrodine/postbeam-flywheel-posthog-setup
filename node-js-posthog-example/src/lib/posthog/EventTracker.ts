@@ -3,17 +3,37 @@ import { PostHog } from 'posthog-node';
 
 import {
 	UserSignedUpEvent,
-	UserAddedCustomDomainEvent,
-	UserCreatedLinkEvent,
-	UserNewLeadEvent,
-	UserNewTransactionEvent,
-	IntegrationConnectedEvent,
+	UserLoggedInEvent,
+	UserSubmittedProfileDetailsStepEvent,
+	UserCompletedMarvStepEvent,
+	UserCompletedScheduleFollowupsStepEvent,
+	UserCompletedConnectLinkedinAccountStepEvent,
+	UserClickedGeneratePostEvent,
+	UserApprovedPostEvent,
+	UserDeniedPostEvent,
+	UserScheduledPostEvent,
+	UserPostPublishedEvent,
+	UserAddedLinkedinSessionCookieEvent,
+	UserPastedLinkedinPostSnipeUrlEvent,
+	UserLinkedinConnectionCreatedEvent,
+	UserOpenedProfileEvent,
+	UserViewedPostEvent,
 	userSignedUpEventSchema,
-	userAddedCustomDomainEventSchema,
-	userCreatedLinkEventSchema,
-	userNewLeadEventSchema,
-	userNewTransactionEventSchema,
-	integrationConnectedEventSchema,
+	userLoggedInEventSchema,
+	userSubmittedProfileDetailsStepEventSchema,
+	userCompletedMarvStepEventSchema,
+	userCompletedScheduleFollowupsStepEventSchema,
+	userCompletedConnectLinkedinAccountStepEventSchema,
+	userClickedGeneratePostEventSchema,
+	userApprovedPostEventSchema,
+	userDeniedPostEventSchema,
+	userScheduledPostEventSchema,
+	userPostPublishedEventSchema,
+	userAddedLinkedinSessionCookieEventSchema,
+	userPastedLinkedinPostSnipeUrlEventSchema,
+	userLinkedinConnectionCreatedEventSchema,
+	userOpenedProfileEventSchema,
+	userViewedPostEventSchema,
 } from './schemas';
 
 /**
@@ -97,9 +117,9 @@ export class EventTracker {
 	 * Do not call this method for subsequent sign-ins or profile updates.
 	 * 
 	 * This method captures a 'user_signed_up' event and sets the user's initial identity 
-	 * with their user_id, email, first_name, and last_name in both PostHog and Flywheel.
+	 * with their user_id, email, and optionally first_name and last_name in both PostHog and Flywheel.
 	 * 
-	 * @param data - Sign-up event data containing user_id, email, first_name, and last_name
+	 * @param data - Sign-up event data containing user_id, email, and optionally first_name and last_name
 	 * @example
 	 * tracker.user_signed_up({ 
 	 *   user_id: '123', 
@@ -111,89 +131,257 @@ export class EventTracker {
 	user_signed_up(data: UserSignedUpEvent) {
 		this.trackEvent('user_signed_up', data.user_id, userSignedUpEventSchema, data);
 		// **IMPORTANT**: When a user is identified in PostHog, the properties provided here will also be automatically set in Flywheel, ensuring user data consistency across both platforms.
+		const identifyData: Record<string, any> = { 
+			user_id: data.user_id, 
+			email: data.email,
+		};
+		if (data.first_name) identifyData.first_name = data.first_name;
+		if (data.last_name) identifyData.last_name = data.last_name;
+		this.identify(data.user_id, identifyData);
+	}
+
+	/**
+	 * Tracks a user login event and identifies the user.
+	 * 
+	 * This method captures a 'user_logged_in' event and updates the user's identity 
+	 * with their user_id and email in both PostHog and Flywheel.
+	 * 
+	 * @param data - Login event data containing user_id and email
+	 * @example
+	 * tracker.user_logged_in({ user_id: '123', email: 'user@example.com' });
+	 */
+	user_logged_in(data: UserLoggedInEvent) {
+		this.trackEvent('user_logged_in', data.user_id, userLoggedInEventSchema, data);
 		this.identify(data.user_id, { 
 			user_id: data.user_id, 
 			email: data.email,
-			first_name: data.first_name,
-			last_name: data.last_name,
 		});
 	}
 
 	/**
-	 * Tracks when a user adds a custom domain.
+	 * Tracks when a user submits their profile details during onboarding.
 	 * 
-	 * @param data - Event data containing user_id and domain
+	 * @param data - Event data containing user_id and optional step_number and profile_completeness
 	 * @example
-	 * tracker.user_added_custom_domain({ user_id: '123', domain: 'example.com' });
-	 */
-	user_added_custom_domain(data: UserAddedCustomDomainEvent) {
-		this.trackEvent('user_added_custom_domain', data.user_id, userAddedCustomDomainEventSchema, data);
-	}
-
-	/**
-	 * Tracks when a user creates a new link.
-	 * 
-	 * @param data - Event data containing user_id, short_link, destination, and optional content and actions
-	 * @example
-	 * tracker.user_created_link({ 
+	 * tracker.user_submitted_profile_details_step({ 
 	 *   user_id: '123', 
-	 *   short_link: 'abc123',
-	 *   destination: 'https://example.com',
-	 *   content: 'My link',
-	 *   actions: ['click', 'share']
+	 *   step_number: 1,
+	 *   linkedin_profile_url: 'https://linkedin.com/in/john-doe',
+	 *   company_name: 'Acme Corp',
+	 *   company_website: 'https://acme.com'
 	 * });
 	 */
-	user_created_link(data: UserCreatedLinkEvent) {
-		this.trackEvent('user_created_link', data.user_id, userCreatedLinkEventSchema, data);
+	user_submitted_profile_details_step(data: UserSubmittedProfileDetailsStepEvent) {
+		this.trackEvent('user_submitted_profile_details_step', data.user_id, userSubmittedProfileDetailsStepEventSchema, data);
+		this.identify(data.user_id, { 
+			user_id: data.user_id, 
+			linkedin_profile_url: data.linkedin_profile_url,
+			company_name: data.company_name,
+			company_website: data.company_website,
+		});
 	}
 
 	/**
-	 * Tracks when a new lead is created (optional event).
+	 * Tracks when a user completes the Marv (AI assistant) training step during onboarding.
 	 * 
-	 * @param data - Event data containing user_id, email, id, and optional phone
+	 * @param data - Event data containing user_id and optional step_number and training_samples_provided
 	 * @example
-	 * tracker.user_new_lead({ 
+	 * tracker.user_completed_marv_step({ 
 	 *   user_id: '123', 
-	 *   email: 'lead@example.com',
-	 *   id: 'lead_456',
-	 *   phone: '+1234567890'
+	 *   step_number: 2,
 	 * });
 	 */
-	user_new_lead(data: UserNewLeadEvent) {
-		this.trackEvent('user_new_lead', data.user_id, userNewLeadEventSchema, data);
+	user_completed_marv_step(data: UserCompletedMarvStepEvent) {
+		this.trackEvent('user_completed_marv_step', data.user_id, userCompletedMarvStepEventSchema, data);
 	}
 
 	/**
-	 * Tracks when a new transaction occurs (optional event).
+	 * Tracks when a user completes the schedule followups step during onboarding.
 	 * 
-	 * @param data - Event data containing user_id, lead, date, amount, and optional content and payment_type
+	 * @param data - Event data containing user_id and optional step_number and followup_preferences_set
 	 * @example
-	 * tracker.user_new_transaction({ 
+	 * tracker.user_completed_schedule_followups_step({ 
 	 *   user_id: '123', 
-	 *   lead: 'lead_456',
-	 *   date: '2024-01-15',
-	 *   amount: 99.99,
-	 *   content: 'Product purchase',
-	 *   payment_type: 'credit_card'
+	 *   step_number: 3,
+	 *   followup_preferences_set: true
 	 * });
 	 */
-	user_new_transaction(data: UserNewTransactionEvent) {
-		this.trackEvent('user_new_transaction', data.user_id, userNewTransactionEventSchema, data);
+	user_completed_schedule_followups_step(data: UserCompletedScheduleFollowupsStepEvent) {
+		this.trackEvent('user_completed_schedule_followups_step', data.user_id, userCompletedScheduleFollowupsStepEventSchema, data);
 	}
 
 	/**
-	 * Tracks when a user connects an integration.
+	 * Tracks when a user completes the LinkedIn account connection step during onboarding.
 	 * 
-	 * Creates an event with the format: {integration_name}_integration_connected
-	 * 
-	 * @param data - Event data containing user_id and integration_name
+	 * @param data - Event data containing user_id and optional step_number and linkedin_account_connected
 	 * @example
-	 * tracker.integration_connected({ user_id: '123', integration_name: 'stripe' });
-	 * // This will create an event: 'stripe_integration_connected'
+	 * tracker.user_completed_connect_linkedin_account_step({ 
+	 *   user_id: '123', 
+	 *   step_number: 4,
+	 *   linkedin_account_connected: true
+	 * });
 	 */
-	integration_connected(data: IntegrationConnectedEvent) {
-		const eventName = `${data.integration_name}_integration_connected`;
-		this.trackEvent(eventName, data.user_id, integrationConnectedEventSchema, data);
+	user_completed_connect_linkedin_account_step(data: UserCompletedConnectLinkedinAccountStepEvent) {
+		this.trackEvent('user_completed_connect_linkedin_account_step', data.user_id, userCompletedConnectLinkedinAccountStepEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user clicks the generate post button.
+	 * 
+	 * @param data - Event data containing user_id and optional source
+	 * @example
+	 * tracker.user_clicked_generate_post({ 
+	 *   user_id: '123', 
+	 *   source: 'marv'
+	 * });
+	 */
+	user_clicked_generate_post(data: UserClickedGeneratePostEvent) {
+		this.trackEvent('user_clicked_generate_post', data.user_id, userClickedGeneratePostEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user approves a generated post.
+	 * 
+	 * @param data - Event data containing user_id and optional post metadata
+	 * @example
+	 * tracker.user_approved_post({ 
+	 *   user_id: '123', 
+	 *   post_id: 'post_456',
+	 *   post_length: 250,
+	 *   has_image: true,
+	 *   generation_method: 'marv'
+	 * });
+	 */
+	user_approved_post(data: UserApprovedPostEvent) {
+		this.trackEvent('user_approved_post', data.user_id, userApprovedPostEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user denies/rejects a generated post.
+	 * 
+	 * @param data - Event data containing user_id and optional post_id and denial_reason
+	 * @example
+	 * tracker.user_denied_post({ 
+	 *   user_id: '123', 
+	 *   post_id: 'post_456',
+	 *   denial_reason: 'Tone not right',
+	 *   generation_method: 'marv'
+	 * });
+	 */
+	user_denied_post(data: UserDeniedPostEvent) {
+		this.trackEvent('user_denied_post', data.user_id, userDeniedPostEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user schedules a post for future publication.
+	 * 
+	 * @param data - Event data containing user_id and optional scheduling details
+	 * @example
+	 * tracker.user_scheduled_post({ 
+	 *   user_id: '123', 
+	 *   post_id: 'post_456',
+	 *   scheduled_date: '2024-01-15',
+	 *   scheduled_time: '10:00'
+	 * });
+	 */
+	user_scheduled_post(data: UserScheduledPostEvent) {
+		this.trackEvent('user_scheduled_post', data.user_id, userScheduledPostEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a post is published and goes live on LinkedIn.
+	 * 
+	 * @param data - Event data containing user_id and optional post metadata
+	 * @example
+	 * tracker.user_post_published({ 
+	 *   user_id: '123', 
+	 *   post_id: 'post_456',
+	 *   linkedin_post_url: 'https://linkedin.com/posts/...',
+	 *   published_at: '2024-01-15T10:00:00Z',
+	 *   post_length: 250,
+	 *   has_image: true
+	 * });
+	 */
+	user_post_published(data: UserPostPublishedEvent) {
+		this.trackEvent('user_post_published', data.user_id, userPostPublishedEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user adds a LinkedIn session cookie for authentication.
+	 * 
+	 * @param data - Event data containing user_id and optional linkedin_account_id
+	 * @example
+	 * tracker.user_added_linkedin_session_cookie({ 
+	 *   user_id: '123', 
+	 *   linkedin_account_id: 'linkedin_789',
+	 *   cookie_added_at: '2024-01-15T10:00:00Z'
+	 * });
+	 */
+	user_added_linkedin_session_cookie(data: UserAddedLinkedinSessionCookieEvent) {
+		this.trackEvent('user_added_linkedin_session_cookie', data.user_id, userAddedLinkedinSessionCookieEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user pastes a LinkedIn post URL to snipe (capture engagement).
+	 * 
+	 * @param data - Event data containing user_id, linkedin_post_url and optional snipe_type
+	 * @example
+	 * tracker.user_pasted_linkedin_post_snipe_url({ 
+	 *   user_id: '123', 
+	 *   linkedin_post_url: 'https://linkedin.com/posts/...',
+	 *   snipe_type: 'engagement'
+	 * });
+	 */
+	user_pasted_linkedin_post_snipe_url(data: UserPastedLinkedinPostSnipeUrlEvent) {
+		this.trackEvent('user_pasted_linkedin_post_snipe_url', data.user_id, userPastedLinkedinPostSnipeUrlEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user creates a LinkedIn connection through the platform.
+	 * 
+	 * @param data - Event data containing user_id and optional connection details
+	 * @example
+	 * tracker.user_linkedin_connection_created({ 
+	 *   user_id: '123', 
+	 *   connection_linkedin_id: 'linkedin_789',
+	 *   connection_name: 'John Doe',
+	 *   connection_title: 'CEO',
+	 *   connection_company: 'Acme Corp',
+	 *   source_post_id: 'post_456'
+	 * });
+	 */
+	user_linkedin_connection_created(data: UserLinkedinConnectionCreatedEvent) {
+		this.trackEvent('user_linkedin_connection_created', data.user_id, userLinkedinConnectionCreatedEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user opens their profile page.
+	 * 
+	 * @param data - Event data containing user_id and optional source
+	 * @example
+	 * tracker.user_opened_profile({ 
+	 *   user_id: '123', 
+	 *   source: 'navigation'
+	 * });
+	 */
+	user_opened_profile(data: UserOpenedProfileEvent) {
+		this.trackEvent('user_opened_profile', data.user_id, userOpenedProfileEventSchema, data);
+	}
+
+	/**
+	 * Tracks when a user views a post (draft, scheduled, or published).
+	 * 
+	 * @param data - Event data containing user_id and optional post details
+	 * @example
+	 * tracker.user_viewed_post({ 
+	 *   user_id: '123', 
+	 *   post_id: 'post_456',
+	 *   post_type: 'published',
+	 *   view_duration_seconds: 45
+	 * });
+	 */
+	user_viewed_post(data: UserViewedPostEvent) {
+		this.trackEvent('user_viewed_post', data.user_id, userViewedPostEventSchema, data);
 	}
 
 	/**
